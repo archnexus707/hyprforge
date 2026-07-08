@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# hyprforge-a11y — accessibility (idea #47). Font/UI scaling + a high-contrast
+# palette variant, on both stacks. Bigger text and stronger contrast, one command.
+#   hyprforge-a11y scale <0.8..2.0>     UI/text scale
+#   hyprforge-a11y contrast on|off      high-contrast theme (mint-on-black, bold)
+#   hyprforge-a11y bigcursor on|off     larger cursor
+#   hyprforge-a11y status
+set -uo pipefail
+CONF="$HOME/.config/hyprforge"; mkdir -p "$CONF"
+note(){ command -v notify-send >/dev/null 2>&1 && notify-send -a hyprforge "󰋮 Accessibility" "$*" || echo "$*"; }
+is_wayland(){ [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = wayland ]; }
+
+scale() {
+	local s="$1"
+	echo "$s" > "$CONF/scale"
+	if is_wayland && command -v hyprctl >/dev/null 2>&1; then
+		# scale every monitor at its preferred mode
+		hyprctl monitors -j 2>/dev/null | jq -r '.[].name' 2>/dev/null | while read -r m; do
+			hyprctl keyword monitor "$m,preferred,auto,$s" >/dev/null 2>&1
+		done
+		hyprctl keyword cursor:zoom_factor "$s" >/dev/null 2>&1 || true
+	else
+		local dpi; dpi="$(awk -v s="$s" 'BEGIN{printf "%d",96*s}')"
+		printf 'Xft.dpi: %s\n' "$dpi" | xrdb -merge 2>/dev/null || true
+		export GDK_SCALE="$s" QT_SCALE_FACTOR="$s"
+	fi
+	note "UI scale → ${s}x"
+}
+contrast() {
+	if [ "$1" = on ]; then
+		# a maximal-contrast preset: pure black + bright mint, bold borders
+		cat > "$CONF/palette.rasi" <<'RASI'
+* { accent:#00ff9c; accent2:#00ffff; accent3:#ffffff;
+    bg0:#000000; bg1:#000000; bg2:#0a0a0a; bg3:#141414;
+    fg0:#ffffff; fg1:#ffffff; fg2:#cfcfcf; fg3:#8a8a8a;
+    ok:#00ff9c; warning:#ffd400; danger:#ff2a2a; info:#00ffff;
+    background-color:@bg0; text-color:@fg0;
+    normal-background:@bg1; normal-foreground:@fg0;
+    selected-normal-background:@accent; selected-normal-foreground:@bg0;
+    urgent-normal-background:@danger; urgent-normal-foreground:@bg0;
+    alternate-normal-background:@bg1; alternate-normal-foreground:@fg0; }
+RASI
+		echo on > "$CONF/contrast"
+		command -v hyprctl >/dev/null 2>&1 && hyprctl keyword general:border_size 3 >/dev/null 2>&1
+		note "high contrast → ON (run 'hyprforge theme <name>' to revert)"
+	else
+		rm -f "$CONF/contrast"; hyprforge-theme "$(cat "$CONF/theme" 2>/dev/null || echo mint)" >/dev/null 2>&1 || true
+		note "high contrast → OFF"
+	fi
+}
+bigcursor() {
+	local sz=48; [ "$1" = off ] && sz=24
+	if is_wayland && command -v hyprctl >/dev/null 2>&1; then hyprctl keyword env XCURSOR_SIZE,$sz >/dev/null 2>&1
+	else export XCURSOR_SIZE=$sz; command -v xsetroot >/dev/null 2>&1 && xsetroot -cursor_name left_ptr; fi
+	gsettings set org.gnome.desktop.interface cursor-size "$sz" 2>/dev/null || true
+	note "cursor size → $sz"
+}
+
+case "${1:-status}" in
+	scale)    scale "${2:?usage: hyprforge-a11y scale <0.8..2.0>}" ;;
+	contrast) contrast "${2:-on}" ;;
+	bigcursor) bigcursor "${2:-on}" ;;
+	status)   printf 'scale=%s contrast=%s\n' "$(cat "$CONF/scale" 2>/dev/null || echo 1.0)" "$(cat "$CONF/contrast" 2>/dev/null || echo off)" ;;
+	-h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//' ;;
+	*) echo "usage: hyprforge-a11y [scale N|contrast on|off|bigcursor on|off|status]" >&2; exit 2 ;;
+esac

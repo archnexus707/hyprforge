@@ -154,6 +154,15 @@ bindsym $mod+c            exec --no-startup-id sh -c 'rofi -modi "clipboard:gree
 bindsym $mod+grave        exec --no-startup-id sh -c 'i3-msg "[instance=dropterm] scratchpad show" || kitty --class dropterm'
 for_window [instance="dropterm"] move scratchpad, scratchpad show, resize set 1200 700, move position center
 
+# layout presets (idea #29) + perf/a11y quick toggles
+bindsym $mod+Ctrl+c       exec --no-startup-id $scripts/layout.sh coding
+bindsym $mod+Ctrl+b       exec --no-startup-id $scripts/layout.sh browsing
+bindsym $mod+Ctrl+p       exec --no-startup-id $scripts/layout.sh pentest
+bindsym $mod+Ctrl+g       exec --no-startup-id hyprforge-perf cycle
+bindsym $mod+Ctrl+plus    exec --no-startup-id hyprforge-a11y scale 1.25
+bindsym $mod+Ctrl+minus   exec --no-startup-id hyprforge-a11y scale 1.0
+bindsym $mod+Ctrl+h       exec --no-startup-id sh -c 'hyprforge-a11y contrast on'
+
 # -- autostart -----------------------------------------------------------------
 exec_always --no-startup-id picom --config ~/.config/picom/picom.conf
 exec_always --no-startup-id dunst
@@ -162,6 +171,8 @@ exec        --no-startup-id sh -c 'for a in /usr/lib/polkit-1/polkit-agent-helpe
 # wallpaper: restore last choice (falls back to a curated one), then dynamic tiling
 exec        --no-startup-id sh -c 'hyprforge-wall restore 2>/dev/null || feh --bg-fill ~/.config/i3/wallpaper.png 2>/dev/null || true'
 exec_always --no-startup-id ~/.config/i3/scripts/autotiling.sh
+exec_always --no-startup-id ~/.config/i3/scripts/monitors.sh
+exec        --no-startup-id sh -c 'command -v hyprforge-onboard >/dev/null 2>&1 && sleep 2 && hyprforge-onboard'
 exec        --no-startup-id sh -c 'command -v greenclip >/dev/null 2>&1 && greenclip daemon &'
 exec        --no-startup-id sh -c 'command -v xidlehook >/dev/null 2>&1 && xidlehook --not-when-fullscreen --not-when-audio --timer 300 "~/.config/i3/scripts/lock.sh" "" --timer 60 "xset dpms force off" "" &'
 

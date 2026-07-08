@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# hyprforge-notify — one branded notification style for every tool (idea #40).
+# Wraps dunstify/notify-send with the app name, brand accent, and consistent
+# replace-ids so screenshot / OCR / record / OSD popups all look like one rice.
+#   hyprforge-notify [-i ICON] [-r ID] [-p N%] [-t MS] "Summary" "Body"
+set -uo pipefail
+A="#00ff9c"; icon=""; rid=""; prog=""; ttl=2500
+while [ $# -gt 0 ]; do case "$1" in
+	-i) icon="$2"; shift 2 ;;
+	-r) rid="$2"; shift 2 ;;
+	-p) prog="$2"; shift 2 ;;
+	-t) ttl="$2"; shift 2 ;;
+	*) break ;;
+esac; done
+sum="${1:-hyprforge}"; body="${2:-}"
+if command -v dunstify >/dev/null 2>&1; then
+	set -- -a hyprforge -t "$ttl"
+	[ -n "$rid" ]  && set -- "$@" -r "$rid"
+	[ -n "$icon" ] && set -- "$@" -i "$icon"
+	[ -n "$prog" ] && set -- "$@" -h "int:value:${prog%\%}" -h "string:hlcolor:$A"
+	exec dunstify "$@" "$sum" "$body"
+elif command -v notify-send >/dev/null 2>&1; then
+	exec notify-send -a hyprforge -t "$ttl" ${icon:+-i "$icon"} "$sum" "$body"
+else
+	printf '\e[38;2;0;255;156m%s\e[0m %s\n' "$sum" "$body"
+fi

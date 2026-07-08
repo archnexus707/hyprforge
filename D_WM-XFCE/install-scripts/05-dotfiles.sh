@@ -68,14 +68,14 @@ backup_and_copy "$DOTFILES/i3blocks/config" "$HOME/.config/i3blocks/config"
 REPO_ROOT="$(cd "$SCRIPTS_DIR/../.." && pwd)"
 if [ -d "$REPO_ROOT/shared" ]; then
     mkdir -p "$HOME/.config/hyprforge" "$HOME/.local/bin"
-    cp -a "$REPO_ROOT/shared/palette.sh" "$REPO_ROOT/shared/palette.rasi" "$HOME/.config/hyprforge/" 2>/dev/null || true
+    cp -a "$REPO_ROOT/shared/palette.sh" "$REPO_ROOT/shared/palette.rasi" "$REPO_ROOT/shared/i18n.sh" "$HOME/.config/hyprforge/" 2>/dev/null || true
     # curated wallpapers into the hyprforge pool
     if [ -d "$REPO_ROOT/shared/wallpapers" ]; then
         mkdir -p "$HOME/.config/hyprforge/wallpapers"
         cp -an "$REPO_ROOT/shared/wallpapers/." "$HOME/.config/hyprforge/wallpapers/" 2>/dev/null || true
     fi
     install -m755 "$REPO_ROOT/hyprforge" "$HOME/.local/bin/hyprforge" 2>/dev/null || true
-    for t in "$REPO_ROOT"/shared/tools/hyprforge-*; do
+    for t in "$REPO_ROOT"/shared/tools/*; do
         [ -f "$t" ] && install -m755 "$t" "$HOME/.local/bin/$(basename "$t")" 2>/dev/null || true
     done
     case ":$PATH:" in *":$HOME/.local/bin:"*) : ;; *)

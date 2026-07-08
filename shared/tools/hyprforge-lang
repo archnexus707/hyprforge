@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# hyprforge-lang — switch the language of hyprforge's own UI strings (idea #48).
+# Backed by shared/i18n.sh (en/es today; add tables there for more).
+#   hyprforge-lang en | es | status
+set -uo pipefail
+CONF="$HOME/.config/hyprforge"; mkdir -p "$CONF"
+case "${1:-status}" in
+	en|es) echo "$1" > "$CONF/lang"; printf '\e[38;2;0;255;156m▸ language → %s\e[0m\n' "$1" ;;
+	status) echo "$(cat "$CONF/lang" 2>/dev/null || echo en)" ;;
+	*) echo "usage: hyprforge-lang [en|es|status]" >&2; exit 2 ;;
+esac

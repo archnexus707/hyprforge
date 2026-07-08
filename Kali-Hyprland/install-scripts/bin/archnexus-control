@@ -7,7 +7,9 @@ set -uo pipefail
 ENTRIES=$(cat <<'EOF'
 󰸉  Wallpaper picker	hyprforge-wall pick
 󰑓  Random wallpaper	hyprforge-wall random
-󰏘  Theme switcher	archnexus-theme
+󰏘  Theme switcher	hyprforge-theme
+󱐌  Performance profile	hyprforge-perf cycle
+󰋮  Accessibility	hyprforge-a11y contrast on
 󰖂  VPN toggle	archnexus-vpn toggle
 󰢫  Pentest workspace	archnexus-pentest
 ⌨  Keybind cheatsheet	archnexus-cheatsheet
