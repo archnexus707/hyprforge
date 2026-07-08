@@ -75,11 +75,18 @@ hyprforge stack          # which stack am I on?
 hyprforge wall pick      # thumbnail wallpaper picker (swww on Wayland, feh on X11)
 hyprforge wall random    # roll a random wallpaper
 hyprforge theme synthwave # retint rofi+kitty+dunst+waybar live (mint/tokyonight/catppuccin/synthwave/matrix)
+hyprforge perf gaming    # performance profile: gaming / battery / balanced
+hyprforge a11y scale 1.25 # accessibility: UI scaling + high-contrast
+hyprforge lang es        # switch UI language (en/es)
+hyprforge onboard        # first-run wizard (theme + wallpaper + profile)
 hyprforge update         # is the rice behind upstream?
 hyprforge backup         # snapshot dotfiles before you tinker
-hyprforge cheatsheet     # searchable, always-live keybind reference
-hyprforge doctor         # diagnose the active stack
+hyprforge cheatsheet     # searchable, always-live keybind reference (also --md → KEYBINDS.md)
+hyprforge doctor         # unified diagnostic (shared checks + stack doctor)
 ```
+
+All 50 ideas in [**IDEAS.md**](IDEAS.md) are now shipped — see [**KEYBINDS.md**](KEYBINDS.md)
+for the full, auto-generated keybind reference.
 
 | Tool | Does |
 |------|------|

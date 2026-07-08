@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# hyprforge-perf — performance profiles (idea #46). Flips CPU governor + compositor
+# eye-candy together so one command matches the moment: game hard, save battery, or
+# balance. Works on both stacks (Hyprland via hyprctl, i3 via picom).
+#   hyprforge-perf gaming | battery | balanced | status | --waybar
+set -uo pipefail
+STATE="$HOME/.cache/hyprforge/perf"; mkdir -p "$(dirname "$STATE")"
+note(){ command -v notify-send >/dev/null 2>&1 && notify-send -a hyprforge "󱐌 Performance" "$*" || echo "$*"; }
+
+set_gov() { # set_gov <governor>
+	local g="$1"
+	if command -v cpupower >/dev/null 2>&1; then sudo cpupower frequency-set -g "$g" >/dev/null 2>&1 && return; fi
+	for c in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
+		[ -w "$c" ] && echo "$g" > "$c" 2>/dev/null || echo "$g" | sudo tee "$c" >/dev/null 2>&1
+	done
+}
+
+hypr()  { command -v hyprctl >/dev/null 2>&1 && hyprctl --batch "$1" >/dev/null 2>&1 || true; }
+picom_eyecandy() { # $1 = on|off
+	if [ "$1" = off ]; then pkill -x picom 2>/dev/null || true
+	else pgrep -x picom >/dev/null || (picom --config "$HOME/.config/picom/picom.conf" & disown 2>/dev/null) || true; fi
+}
+
+apply() {
+	case "$1" in
+		gaming)
+			set_gov performance
+			hypr "keyword decoration:blur:enabled false; keyword animations:enabled false; keyword decoration:shadow:enabled false"
+			picom_eyecandy off ;;
+		battery)
+			set_gov powersave
+			hypr "keyword decoration:blur:enabled false; keyword animations:enabled true; keyword misc:vfr true"
+			picom_eyecandy off
+			command -v brightnessctl >/dev/null 2>&1 && brightnessctl set 40% >/dev/null 2>&1 ;;
+		balanced)
+			set_gov "$( [ -e /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors ] && grep -qw schedutil /sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors && echo schedutil || echo ondemand )"
+			hypr "keyword decoration:blur:enabled true; keyword animations:enabled true"
+			picom_eyecandy on ;;
+		*) return 1 ;;
+	esac
+	echo "$1" > "$STATE"; note "profile → $1"
+}
+
+case "${1:-status}" in
+	gaming|battery|balanced) apply "$1" ;;
+	status)  cat "$STATE" 2>/dev/null || echo "balanced (default)" ;;
+	--waybar)
+		p="$(cat "$STATE" 2>/dev/null || echo balanced)"
+		case "$p" in gaming) i="󰊴";; battery) i="󰁽";; *) i="󰾅";; esac
+		printf '{"text":"%s","tooltip":"perf: %s — click to cycle","class":"%s"}\n' "$i" "$p" "$p" ;;
+	cycle)
+		p="$(cat "$STATE" 2>/dev/null || echo balanced)"
+		case "$p" in balanced) apply gaming;; gaming) apply battery;; *) apply balanced;; esac ;;
+	-h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//' ;;
+	*) echo "usage: hyprforge-perf [gaming|battery|balanced|cycle|status|--waybar]" >&2; exit 2 ;;
+esac

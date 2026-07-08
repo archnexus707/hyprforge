@@ -25,7 +25,7 @@ interactive tours, zero-surprise idempotent installers.
 | 7 | **Curated wallpaper preview set** committed in-repo (optimized) so the rice looks right pre-download | shared | ✅ |
 | 8 | **Root `LICENSE` (GPL-3.0)** + `CONTRIBUTING` — open-source hygiene at the monorepo root | shared | ✅ |
 | 9 | **CI: shellcheck + bashate** every script on push | shared | ✅ |
-| 10 | **Keybind cheatsheet, one source** → generated for rofi (X11) *and* an overlay (Wayland) | shared | ◧ |
+| 10 | **Keybind cheatsheet, one source** → generated for rofi (X11) *and* an overlay (Wayland) | shared | ✅ |
 
 ## ◆ D_WM-XFCE (i3wm · X11)
 
@@ -45,12 +45,12 @@ interactive tours, zero-surprise idempotent installers.
 | 22 | **Idle daemon** (xidlehook) → dim → lock → dpms | ✅ |
 | 23 | **Volume/brightness OSD** via dunst progress notifications | ✅ |
 | 24 | **Night-light toggle** (redshift, `SUPER+n`) | ✅ |
-| 25 | **picom tuning** — animations, rounded corners, blur, fade profiles (metal vs VM) | ◧ |
+| 25 | **picom tuning** — animations, rounded corners, blur, fade profiles (metal vs VM) | ✅ |
 | 26 | **Assign + icon polish** for workspaces, per-app rules | ✅ |
 | 27 | **kitty** — ligatures, tabs, neon tab bar, key hints | ✅ |
-| 28 | **zsh** — mint p10k prompt, cyberpunk aliases, fzf, zoxide | ◧ |
-| 29 | **Layout presets** — coding / browsing / pentest window arrangements | ☐ |
-| 30 | **Per-monitor workspaces** auto-config (xrandr detect) | ☐ |
+| 28 | **zsh** — mint p10k prompt, cyberpunk aliases, fzf, zoxide | ✅ |
+| 29 | **Layout presets** — coding / browsing / pentest window arrangements | ✅ |
+| 30 | **Per-monitor workspaces** auto-config (xrandr detect) | ✅ |
 
 ## ◆ Kali-Hyprland (Hyprland · Wayland)
 
@@ -64,23 +64,23 @@ interactive tours, zero-surprise idempotent installers.
 | 36 | **`archnexus-vpn`** — new tool (Kali-relevant): toggle/status OpenVPN/WireGuard in the bar | ✅ |
 | 37 | **`archnexus-pentest`** — quick-launch pentest workspace (terminals + tools tiled) | ✅ |
 | 38 | **hypridle profiles** — presentation / battery / paranoid | ✅ |
-| 39 | **Cheatsheet generator** — parse keybinds.conf → pretty overlay | ◧ |
-| 40 | **Screenshot/OCR/record** polish + unified notifications | ◧ |
+| 39 | **Cheatsheet generator** — parse keybinds.conf → pretty overlay | ✅ |
+| 40 | **Screenshot/OCR/record** polish + unified notifications | ✅ |
 
 ## ◆ Cross-cutting UX & quality
 
 | # | Idea | Status |
 |---|------|--------|
-| 41 | **First-run onboarding wizard** — pick theme + wallpaper + profile | ◧ |
-| 42 | **Unified `doctor`** — one entry, both stacks, colorized pass/fail + fix hints | ◧ |
+| 41 | **First-run onboarding wizard** — pick theme + wallpaper + profile | ✅ |
+| 42 | **Unified `doctor`** — one entry, both stacks, colorized pass/fail + fix hints | ✅ |
 | 43 | **Update checker** — `hyprforge update` compares repo HEAD, notifies in bar | ✅ |
 | 44 | **Dotfiles backup/restore** — timestamped snapshot before install | ✅ |
 | 45 | **Theme switcher** — `hyprforge theme <name>` retints rofi/kitty/dunst/wallpaper together | ✅ |
-| 46 | **Performance profiles** — gaming / battery / balanced (cpu governor + compositor) | ☐ |
-| 47 | **Accessibility** — font scaling + high-contrast palette variant | ☐ |
-| 48 | **Localization** — finish the `.es` parity, add a `LANG` switch | ☐ |
-| 49 | **`--help`/usage** on every tool + generated man-style reference | ◧ |
-| 50 | **Showcase generator** — scripted screenshots → `assets/` for the README gallery | ☐ |
+| 46 | **Performance profiles** — gaming / battery / balanced (cpu governor + compositor) | ✅ |
+| 47 | **Accessibility** — font scaling + high-contrast palette variant | ✅ |
+| 48 | **Localization** — finish the `.es` parity, add a `LANG` switch | ✅ |
+| 49 | **`--help`/usage** on every tool + generated man-style reference | ✅ |
+| 50 | **Showcase generator** — scripted screenshots → `assets/` for the README gallery | ✅ |
 
 ---
 

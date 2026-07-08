@@ -31,6 +31,20 @@ else
 fi
 [ -z "$rows" ] && { echo "no keybinds found — is a config installed?" >&2; exit 1; }
 
+# --md: emit a Markdown table (for KEYBINDS.md / the wiki). Reads BOTH stacks.
+if [ "${1:-}" = "--md" ]; then
+	echo "# hyprforge keybinds"; echo
+	for stack in i3 hypr; do
+		r=$(fmt_$stack 2>/dev/null) || continue
+		[ -z "$r" ] && continue
+		[ "$stack" = i3 ] && echo "## D_WM-XFCE (i3)" || echo "## Kali-Hyprland (Hyprland)"
+		echo; echo "| Keys | Action |"; echo "|------|--------|"
+		printf '%s\n' "$r" | sed -E 's/^([^ ].*[^ ])\s{2,}(.*)$/| `\1` | \2 |/'
+		echo
+	done
+	exit 0
+fi
+
 if [ "${1:-}" != "--term" ] && [ "${XDG_SESSION_TYPE:-}" = wayland ] && command -v fuzzel >/dev/null 2>&1; then
 	printf '%s\n' "$rows" | fuzzel --dmenu --prompt '⌨  keybinds  ' >/dev/null
 elif [ "${1:-}" != "--term" ] && command -v rofi >/dev/null 2>&1; then

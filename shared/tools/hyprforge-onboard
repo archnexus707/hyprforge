@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# hyprforge-onboard — first-run wizard (idea #41). Pick theme + wallpaper + perf
+# profile in three quick prompts (fuzzel/rofi, else terminal). Runs once (sentinel);
+# --force to replay. Localized via shared/i18n.sh.
+set -uo pipefail
+HERE="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"   # shared/ when run from repo
+for _p in "$HOME/.config/hyprforge/i18n.sh" "$HERE/i18n.sh"; do
+	[ -f "$_p" ] && { source "$_p"; break; }
+done
+command -v hf_t >/dev/null 2>&1 || hf_t(){ echo "$1"; }
+SENT="$HOME/.cache/hyprforge/onboarded"; mkdir -p "$(dirname "$SENT")"
+[ "${1:-}" = "--force" ] || [ ! -f "$SENT" ] || exit 0
+
+is_wayland(){ [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = wayland ]; }
+menu() { # menu "prompt" < newline-list  →  chosen line
+	local p="$1"
+	if is_wayland && command -v fuzzel >/dev/null 2>&1; then fuzzel --dmenu --prompt "$p  "
+	elif command -v rofi >/dev/null 2>&1; then rofi -dmenu -i -p "$p"
+	else
+		echo "$p:" >&2; local i=1 opts=() line
+		while IFS= read -r line; do opts+=("$line"); echo "  $i) $line" >&2; i=$((i+1)); done
+		printf '  > ' >&2; read -r n; echo "${opts[$((n-1))]:-}"
+	fi
+}
+
+# 1) theme
+theme=$(printf 'mint\ntokyonight\ncatppuccin\nsynthwave\nmatrix\n' | menu "$(hf_t pick_theme)")
+[ -n "$theme" ] && hyprforge-theme "$theme" >/dev/null 2>&1
+
+# 2) wallpaper
+if command -v hyprforge-wall >/dev/null 2>&1; then
+	wp=$(hyprforge-wall list 2>/dev/null | sed 's|.*/||;s/\.[^.]*$//' | sort -u | menu "$(hf_t pick_wall)")
+	[ -n "$wp" ] && { f=$(hyprforge-wall list | grep -m1 "/$wp\."); [ -n "$f" ] && hyprforge-wall set "$f" >/dev/null 2>&1; }
+fi
+
+# 3) performance profile
+perf=$(printf 'balanced\ngaming\nbattery\n' | menu "$(hf_t pick_perf)")
+[ -n "$perf" ] && command -v hyprforge-perf >/dev/null 2>&1 && hyprforge-perf "$perf" >/dev/null 2>&1
+
+touch "$SENT"
+command -v notify-send >/dev/null 2>&1 && notify-send -a hyprforge "󰄛 hyprforge" "$(hf_t done)" || printf '\e[38;2;0;255;156m%s\e[0m\n' "$(hf_t done)"

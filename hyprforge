@@ -3,12 +3,17 @@
 #
 #   hyprforge wall [pick|random|next|set <f>|cycle]   wallpaper manager
 #   hyprforge theme <name>                            retint the whole rice
+#   hyprforge perf <gaming|battery|balanced>          performance profile
+#   hyprforge a11y <scale N|contrast on|off>          accessibility
+#   hyprforge lang <en|es>                            UI language
+#   hyprforge onboard                                 first-run wizard (--force to replay)
 #   hyprforge doctor                                  diagnose the active stack
 #   hyprforge update                                  check repo for updates
 #   hyprforge install                                 install the stack for THIS machine
 #   hyprforge stack                                   print the detected stack
 #   hyprforge cheatsheet                              show keybinds
 #   hyprforge backup                                  snapshot current dotfiles
+#   hyprforge showcase                                capture README gallery shots
 #
 # Auto-detects Hyprland (Wayland) vs i3/XFCE (X11) and routes accordingly.
 set -uo pipefail
@@ -38,7 +43,12 @@ run_stack() {   # run_stack <script-basename> [args...]
 case "${1:-help}" in
 	wall|wallpaper) shift; exec "$ROOT/shared/tools/hyprforge-wall" "$@" ;;
 	theme)          shift; exec "$ROOT/shared/tools/hyprforge-theme" "$@" ;;
-	doctor)         run_stack doctor.sh "${@:2}" ;;
+	perf)           shift; exec "$ROOT/shared/tools/hyprforge-perf" "$@" ;;
+	a11y)           shift; exec "$ROOT/shared/tools/hyprforge-a11y" "$@" ;;
+	lang)           shift; exec "$ROOT/shared/tools/hyprforge-lang" "$@" ;;
+	onboard)        shift; exec "$ROOT/shared/tools/hyprforge-onboard" "$@" ;;
+	showcase)       shift; exec "$ROOT/shared/tools/generate-showcase.sh" "$@" ;;
+	doctor)         exec "$ROOT/shared/tools/hyprforge-doctor" "${@:2}" ;;
 	install)        run_stack install.sh "${@:2}" ;;
 	update)         exec "$ROOT/shared/tools/hyprforge-update" "${@:2}" ;;
 	backup)         exec "$ROOT/shared/tools/hyprforge-backup" "${@:2}" ;;

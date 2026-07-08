@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# hyprforge-doctor — cross-stack health check (idea #42). Runs the shared checks
+# (CLI on PATH, palette/i18n installed, wallpaper pool, brand wiring) then hands
+# off to the active stack's own doctor.sh. Colorized pass/fail with fix hints.
+set -uo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+OK='\e[38;2;0;255;156m'; BAD='\e[38;2;247;118;142m'; DIM='\e[38;2;122;136;184m'; R='\e[0m'
+pass=0; fail=0
+chk() { # chk "label" "test cmd" "fix hint"
+	if eval "$2" >/dev/null 2>&1; then printf "${OK}  ✓${R} %s\n" "$1"; pass=$((pass+1))
+	else printf "${BAD}  ✗${R} %s  ${DIM}→ %s${R}\n" "$1" "$3"; fail=$((fail+1)); fi
+}
+printf "${OK}◆ hyprforge · shared health${R}\n"
+chk "hyprforge CLI on PATH"        "command -v hyprforge"                 "add ~/.local/bin to PATH"
+chk "hyprforge-wall installed"     "command -v hyprforge-wall"            "re-run your stack's install.sh"
+chk "hyprforge-theme installed"    "command -v hyprforge-theme"           "re-run install.sh"
+chk "brand palette present"        "[ -f \$HOME/.config/hyprforge/palette.rasi ]" "hyprforge theme mint"
+chk "i18n table present"           "[ -f \$HOME/.config/hyprforge/i18n.sh ]"      "re-run install.sh"
+chk "wallpaper pool non-empty"     "[ -n \"\$(hyprforge-wall list 2>/dev/null | head -1)\" ]" "run 06-wallpapers.sh"
+chk "a wallpaper backend exists"   "command -v swww || command -v feh || command -v swaybg" "install swww (Wayland) or feh (X11)"
+chk "rofi or fuzzel for menus"     "command -v rofi || command -v fuzzel" "apt install rofi"
+printf "${DIM}  %d passed · %d to fix${R}\n\n" "$pass" "$fail"
+
+# hand off to the stack doctor
+if [ -n "${WAYLAND_DISPLAY:-}" ] || command -v Hyprland >/dev/null 2>&1; then d="$ROOT/Kali-Hyprland/doctor.sh"; else d="$ROOT/D_WM-XFCE/doctor.sh"; fi
+if [ -x "$d" ]; then printf "${OK}◆ stack diagnostic → %s${R}\n" "$(basename "$(dirname "$d")")"; ( cd "$(dirname "$d")" && ./doctor.sh "$@" ); fi
+[ "$fail" -eq 0 ]

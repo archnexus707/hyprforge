@@ -42,5 +42,31 @@ if [[ $- == *i* ]] && command -v fastfetch >/dev/null 2>&1; then
     fi
 fi
 
-export EDITOR=nano
-export VISUAL=nano
+# ── history (bigger, deduped, shared) ─────────────────────────────────────────
+HISTSIZE=50000; SAVEHIST=50000; HISTFILE="$HOME/.zsh_history"
+setopt HIST_IGNORE_ALL_DUPS HIST_REDUCE_BLANKS SHARE_HISTORY INC_APPEND_HISTORY
+setopt AUTO_CD EXTENDED_GLOB
+
+# ── path ──────────────────────────────────────────────────────────────────────
+case ":$PATH:" in *":$HOME/.local/bin:"*) : ;; *) export PATH="$HOME/.local/bin:$PATH" ;; esac
+
+# ── fzf + zoxide (fuzzy find + smart jump) ────────────────────────────────────
+[ -f /usr/share/doc/fzf/examples/key-bindings.zsh ] && source /usr/share/doc/fzf/examples/key-bindings.zsh
+[ -f /usr/share/doc/fzf/examples/completion.zsh ]   && source /usr/share/doc/fzf/examples/completion.zsh
+command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)" && alias cd='z'
+export FZF_DEFAULT_OPTS="--color=fg:#c0caf5,bg:-1,hl:#00ff9c,fg+:#e6f0ff,bg+:#161622,hl+:#00d4ff,prompt:#00ff9c,pointer:#00ff9c,marker:#bb9af7 --height 40% --layout=reverse --border=rounded"
+
+# ── hyprforge shortcuts ───────────────────────────────────────────────────────
+alias hf='hyprforge'
+alias wall='hyprforge wall pick'
+alias theme='hyprforge theme'
+alias keys='hyprforge cheatsheet'
+alias hfup='hyprforge update --pull'
+# git quality of life
+alias gs='git status -sb'; alias gl='git log --oneline --graph -20'
+alias gd='git diff'; alias ga='git add'; alias gc='git commit'; alias gp='git push'
+# safety + speed
+alias mkdir='mkdir -p'; alias ..='cd ..'; alias ...='cd ../..'
+alias ports='ss -tulpn'; alias myip='curl -s ifconfig.me; echo'
+
+command -v nvim >/dev/null 2>&1 && { export EDITOR=nvim VISUAL=nvim; alias vim=nvim; } || { export EDITOR=nano VISUAL=nano; }

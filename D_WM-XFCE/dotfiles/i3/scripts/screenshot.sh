@@ -5,7 +5,7 @@
 set -uo pipefail
 dir="$HOME/Pictures/Screenshots"; mkdir -p "$dir"
 out="$dir/shot-$(date +%Y%m%d-%H%M%S).png"
-notify() { command -v dunstify >/dev/null 2>&1 && dunstify -a hyprforge -i "$out" "󰄀 Screenshot" "$*" || command -v notify-send >/dev/null && notify-send "Screenshot" "$*"; }
+notify() { if command -v hyprforge-notify >/dev/null 2>&1; then hyprforge-notify -i "$out" -r 4200 "󰄀 Screenshot" "$*"; else command -v dunstify >/dev/null 2>&1 && dunstify -a hyprforge -i "$out" "󰄀 Screenshot" "$*" || notify-send "Screenshot" "$*"; fi; }
 clip()   { xclip -selection clipboard -t image/png -i "$out" 2>/dev/null; }
 
 case "${1:-area}" in
