@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# hyprforge — top-level dispatcher for the whole monorepo. One command, both stacks.
+#
+#   hyprforge wall [pick|random|next|set <f>|cycle]   wallpaper manager
+#   hyprforge theme <name>                            retint the whole rice
+#   hyprforge doctor                                  diagnose the active stack
+#   hyprforge update                                  check repo for updates
+#   hyprforge install                                 install the stack for THIS machine
+#   hyprforge stack                                   print the detected stack
+#   hyprforge cheatsheet                              show keybinds
+#   hyprforge backup                                  snapshot current dotfiles
+#
+# Auto-detects Hyprland (Wayland) vs i3/XFCE (X11) and routes accordingly.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+[ -f "$ROOT/shared/palette.sh" ] && source "$ROOT/shared/palette.sh"
+A="${HF_ACCENT:-#00ff9c}"
+c()  { printf '\e[38;2;0;255;156m%s\e[0m\n' "$*"; }
+err(){ printf '\e[38;2;247;118;142m%s\e[0m\n' "$*" >&2; }
+
+detect_stack() {
+	if [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = "wayland" ] || command -v Hyprland >/dev/null 2>&1; then
+		echo hyprland
+	else
+		echo xfce
+	fi
+}
+STACK="$(detect_stack)"
+
+run_stack() {   # run_stack <script-basename> [args...]
+	local name="$1"; shift
+	local dir; [ "$STACK" = hyprland ] && dir="Kali-Hyprland" || dir="D_WM-XFCE"
+	if [ -x "$ROOT/$dir/$name" ]; then ( cd "$ROOT/$dir" && "./$name" "$@" ); else
+		err "no $name for the $STACK stack"; return 1; fi
+}
+
+case "${1:-help}" in
+	wall|wallpaper) shift; exec "$ROOT/shared/tools/hyprforge-wall" "$@" ;;
+	theme)          shift; exec "$ROOT/shared/tools/hyprforge-theme" "$@" ;;
+	doctor)         run_stack doctor.sh "${@:2}" ;;
+	install)        run_stack install.sh "${@:2}" ;;
+	update)         exec "$ROOT/shared/tools/hyprforge-update" "${@:2}" ;;
+	backup)         exec "$ROOT/shared/tools/hyprforge-backup" "${@:2}" ;;
+	cheatsheet|keys) exec "$ROOT/shared/tools/hyprforge-cheatsheet" "${@:2}" ;;
+	stack)          c "detected stack: $STACK  (session=${XDG_SESSION_TYPE:-?})" ;;
+	version|-v|--version) c "hyprforge $(git -C "$ROOT" describe --tags --always 2>/dev/null || echo dev)" ;;
+	help|-h|--help)
+		c "hyprforge — dual-stack rice control"
+		echo "  detected stack: $STACK"
+		sed -n '3,12p' "$0" | sed 's/^# \{0,1\}//'
+		;;
+	*) err "unknown command: $1 (try: hyprforge help)"; exit 2 ;;
+esac

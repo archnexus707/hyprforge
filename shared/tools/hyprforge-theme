@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# hyprforge-theme — retint the whole rice (rofi + kitty + dunst + waybar) from one
+# named preset, and reload live. One heartbeat, many palettes. Idea #45.
+#   hyprforge-theme list
+#   hyprforge-theme <mint|tokyonight|catppuccin|synthwave|matrix>
+#   hyprforge-theme current
+set -uo pipefail
+
+CONF="$HOME/.config/hyprforge"
+mkdir -p "$CONF"
+c() { printf '\e[38;2;0;255;156m%s\e[0m\n' "$*"; }
+
+# preset = "accent accent2 accent3 bg0 bg1 bg2 fg0 fg1"
+preset() {
+	case "$1" in
+		mint)       echo "#00ff9c #00d4ff #bb9af7 #0a0a0f #0d0d14 #161622 #e6f0ff #c0caf5" ;;
+		tokyonight) echo "#7aa2f7 #7dcfff #bb9af7 #1a1b26 #1f2335 #24283b #c0caf5 #a9b1d6" ;;
+		catppuccin) echo "#cba6f7 #89dceb #f5c2e7 #11111b #1e1e2e #313244 #cdd6f4 #bac2de" ;;
+		synthwave)  echo "#ff2fb9 #00e5ff #f9f871 #0d0221 #190a3a #241b52 #f7f7ff #c8b9ff" ;;
+		matrix)     echo "#00ff41 #00cc33 #7fff00 #000000 #0a0f0a #0f1a0f #b8ffb8 #7fff7f" ;;
+		*) return 1 ;;
+	esac
+}
+
+gen() {  # write palette.rasi + env for the given preset values
+	read -r A A2 A3 B0 B1 B2 F0 F1 <<<"$1"
+	cat > "$CONF/palette.rasi" <<RASI
+* {
+    accent: $A; accent2: $A2; accent3: $A3;
+    bg0: $B0; bg1: $B1; bg2: $B2; bg3: $B2;
+    fg0: $F0; fg1: $F1; fg2: #7a88b8; fg3: #3b4261;
+    ok: $A; warning: #e0af68; danger: #f7768e; info: $A2;
+    background-color: @bg0; text-color: @fg0;
+    normal-background: @bg1; normal-foreground: @fg0;
+    selected-normal-background: @accent; selected-normal-foreground: @bg0;
+    active-normal-background: @accent3; active-normal-foreground: @bg0;
+    urgent-normal-background: @danger; urgent-normal-foreground: @bg0;
+    alternate-normal-background: @bg1; alternate-normal-foreground: @fg0;
+}
+RASI
+	cat > "$CONF/palette.env" <<ENV
+HF_ACCENT=$A
+HF_ACCENT2=$A2
+HF_ACCENT3=$A3
+HF_BG0=$B0
+HF_BG1=$B1
+HF_BG2=$B2
+HF_FG0=$F0
+HF_FG1=$F1
+ENV
+	# kitty live include
+	cat > "$CONF/kitty-colors.conf" <<KITTY
+background $B0
+foreground $F0
+selection_background $A
+selection_foreground $B0
+cursor $A
+active_tab_background $A
+active_tab_foreground $B0
+active_border_color $A
+url_color $A2
+KITTY
+}
+
+reload() {
+	command -v makoctl >/dev/null 2>&1 && makoctl reload 2>/dev/null || true
+	pkill -USR1 kitty 2>/dev/null || true
+	command -v dunstctl >/dev/null 2>&1 && dunstctl reload 2>/dev/null || { pkill -USR1 dunst 2>/dev/null || true; }
+	pkill -RTMIN+8 waybar 2>/dev/null || pkill -SIGUSR2 waybar 2>/dev/null || true
+}
+
+case "${1:-current}" in
+	list) c "presets:"; for p in mint tokyonight catppuccin synthwave matrix; do echo "  • $p"; done ;;
+	current) cat "$CONF/theme" 2>/dev/null || echo "mint (default)" ;;
+	*)
+		vals="$(preset "$1")" || { echo "unknown preset '$1' (try: hyprforge-theme list)" >&2; exit 1; }
+		gen "$vals"; echo "$1" > "$CONF/theme"; reload
+		c "▸ theme → $1 (rofi/kitty/dunst/waybar retinted & reloaded)"
+		;;
+esac

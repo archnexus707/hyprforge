@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# hyprforge-update — is your rice behind upstream? Idea #43.
+#   hyprforge-update           check and report (exit 0 up-to-date, 10 behind)
+#   hyprforge-update --pull    fetch + fast-forward if clean
+#   hyprforge-update --waybar  compact JSON for a waybar custom module
+set -uo pipefail
+
+ROOT="$(git -C "$(dirname "$(readlink -f "$0")")" rev-parse --show-toplevel 2>/dev/null)"
+[ -z "$ROOT" ] && { echo "not a git checkout" >&2; exit 1; }
+c() { printf '\e[38;2;0;255;156m%s\e[0m\n' "$*"; }
+
+git -C "$ROOT" fetch --quiet origin 2>/dev/null || true
+branch="$(git -C "$ROOT" rev-parse --abbrev-ref HEAD)"
+behind="$(git -C "$ROOT" rev-list --count "HEAD..origin/$branch" 2>/dev/null || echo 0)"
+
+if [ "${1:-}" = "--waybar" ]; then
+	if [ "$behind" -gt 0 ]; then
+		printf '{"text":" %s","tooltip":"%s commits behind — run: hyprforge update --pull","class":"behind"}\n' "$behind" "$behind"
+	else
+		printf '{"text":"","tooltip":"hyprforge up to date","class":"current"}\n'
+	fi
+	exit 0
+fi
+
+if [ "$behind" -gt 0 ]; then
+	c "▸ $behind update(s) available on origin/$branch"
+	git -C "$ROOT" --no-pager log --oneline "HEAD..origin/$branch" | head -10 | sed 's/^/    /'
+	if [ "${1:-}" = "--pull" ]; then
+		if [ -z "$(git -C "$ROOT" status --porcelain)" ]; then
+			git -C "$ROOT" merge --ff-only "origin/$branch" && c "▸ updated. re-run your stack's install.sh to apply."
+		else
+			echo "working tree dirty — commit/stash first, then --pull" >&2; exit 1
+		fi
+	else
+		c "▸ run 'hyprforge update --pull' to apply"
+	fi
+	exit 10
+fi
+c "▸ hyprforge is up to date ($branch)"
