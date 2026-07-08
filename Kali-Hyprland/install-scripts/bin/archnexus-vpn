@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# archnexus-vpn — VPN status + toggle for the bar (idea #36). Kali-relevant:
+# surfaces WireGuard / OpenVPN / NetworkManager VPN state, one click to flip.
+#   archnexus-vpn            toggle (picker if >1 known tunnel)
+#   archnexus-vpn --status   human status line
+#   archnexus-vpn --waybar   waybar JSON
+#   archnexus-vpn up <name> | down <name>
+set -uo pipefail
+A="#00ff9c"
+note() { command -v notify-send >/dev/null 2>&1 && notify-send -a hyprforge "󰖂 VPN" "$*" || echo "$*"; }
+
+active_wg()   { ip -o link show type wireguard 2>/dev/null | awk -F': ' '{print $2}' | cut -d@ -f1; }
+active_nmvpn(){ nmcli -t -f NAME,TYPE,STATE con show --active 2>/dev/null | awk -F: '$2=="vpn"||$2=="wireguard"{print $1}'; }
+known_wg()    { ls /etc/wireguard/*.conf 2>/dev/null | xargs -n1 basename 2>/dev/null | sed 's/\.conf$//'; }
+
+current() { active_wg; active_nmvpn; }
+
+case "${1:-toggle}" in
+	--waybar)
+		c="$(current | head -1)"
+		if [ -n "$c" ]; then printf '{"text":"󰖂 %s","tooltip":"VPN up: %s — click to disconnect","class":"up"}\n' "$c" "$c"
+		else printf '{"text":"󰦞","tooltip":"VPN down — click to connect","class":"down"}\n'; fi ;;
+	--status) c="$(current | head -1)"; [ -n "$c" ] && echo "up: $c" || echo "down" ;;
+	up)   iface="${2:?tunnel name}"; sudo wg-quick up "$iface" 2>/dev/null || nmcli con up "$iface"; note "connected: $iface" ;;
+	down) iface="${2:-$(current | head -1)}"; [ -z "$iface" ] && exit 0
+	      sudo wg-quick down "$iface" 2>/dev/null || nmcli con down "$iface"; note "disconnected: $iface" ;;
+	toggle)
+		c="$(current | head -1)"
+		if [ -n "$c" ]; then exec "$0" down "$c"; fi
+		# not up → pick a known tunnel
+		mapfile -t opts < <(known_wg; nmcli -t -f NAME,TYPE con show 2>/dev/null | awk -F: '$2=="vpn"||$2=="wireguard"{print $1}')
+		[ "${#opts[@]}" -eq 0 ] && { note "no VPN configured"; exit 0; }
+		if [ "${#opts[@]}" -eq 1 ]; then exec "$0" up "${opts[0]}"; fi
+		if command -v fuzzel >/dev/null 2>&1; then pick=$(printf '%s\n' "${opts[@]}" | fuzzel --dmenu -p '󰖂 vpn ')
+		elif command -v rofi >/dev/null 2>&1; then pick=$(printf '%s\n' "${opts[@]}" | rofi -dmenu -p '󰖂 vpn')
+		else pick="${opts[0]}"; fi
+		[ -n "$pick" ] && exec "$0" up "$pick" ;;
+	*) echo "usage: archnexus-vpn [toggle|up <n>|down <n>|--status|--waybar]" >&2; exit 2 ;;
+esac

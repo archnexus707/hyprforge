@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# hyprforge-backup — snapshot your rice configs before install, restore on regret.
+#   hyprforge-backup            create a timestamped snapshot
+#   hyprforge-backup list       list snapshots
+#   hyprforge-backup restore N  restore snapshot N (from `list`)
+# Snapshots live in ~/.local/share/hyprforge/backups/. Idea #44.
+set -uo pipefail
+
+STORE="$HOME/.local/share/hyprforge/backups"
+mkdir -p "$STORE"
+c() { printf '\e[38;2;0;255;156m%s\e[0m\n' "$*"; }
+
+TARGETS=(
+	"$HOME/.config/hypr" "$HOME/.config/waybar" "$HOME/.config/rofi"
+	"$HOME/.config/i3" "$HOME/.config/picom" "$HOME/.config/kitty"
+	"$HOME/.config/dunst" "$HOME/.config/fastfetch" "$HOME/.config/hyprforge"
+	"$HOME/.zshrc" "$HOME/.p10k.zsh"
+)
+
+case "${1:-create}" in
+	create)
+		ts="$(date +%Y%m%d-%H%M%S)"
+		out="$STORE/hyprforge-$ts.tar.gz"
+		exist=(); for t in "${TARGETS[@]}"; do [ -e "$t" ] && exist+=("$t"); done
+		[ "${#exist[@]}" -eq 0 ] && { c "nothing to back up yet."; exit 0; }
+		tar -czf "$out" -C "$HOME" "${exist[@]/#$HOME\//}" 2>/dev/null
+		c "▸ snapshot saved: $out ($(du -h "$out" | cut -f1))"
+		;;
+	list)
+		ls -1t "$STORE"/*.tar.gz 2>/dev/null | nl -w2 -s'  ' || c "no snapshots yet."
+		;;
+	restore)
+		n="${2:?usage: hyprforge-backup restore <N>}"
+		f="$(ls -1t "$STORE"/*.tar.gz 2>/dev/null | sed -n "${n}p")"
+		[ -z "$f" ] && { echo "no snapshot #$n" >&2; exit 1; }
+		c "▸ restoring $f"
+		tar -xzf "$f" -C "$HOME"
+		c "▸ done — reload your WM to apply."
+		;;
+	*) echo "usage: hyprforge-backup [create|list|restore N]" >&2; exit 2 ;;
+esac

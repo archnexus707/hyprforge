@@ -1,0 +1,42 @@
+/* shared/palette.rasi — hyprforge brand palette for rofi (mirrors shared/palette.sh).
+ * Import at the top of any .rasi:  @import "~/.config/hyprforge/palette.rasi"
+ * One neon heartbeat: accent #00ff9c. */
+
+* {
+    /* brand */
+    accent:   #00ff9c;   /* mint heartbeat            */
+    accent2:  #00d4ff;   /* electric cyan             */
+    accent3:  #bb9af7;   /* mauve (active)            */
+
+    /* ink / surfaces */
+    bg0:      #0a0a0f;
+    bg1:      #0d0d14;
+    bg2:      #161622;
+    bg3:      #1f1f30;
+
+    /* text */
+    fg0:      #e6f0ff;
+    fg1:      #c0caf5;
+    fg2:      #7a88b8;
+    fg3:      #3b4261;
+
+    /* semantic */
+    ok:       #00ff9c;
+    warning:  #e0af68;
+    danger:   #f7768e;
+    info:     #7dcfff;
+
+    /* rofi role mapping */
+    background-color:            @bg0;
+    text-color:                  @fg0;
+    normal-background:           @bg1;
+    normal-foreground:           @fg0;
+    selected-normal-background:  @accent;
+    selected-normal-foreground:  @bg0;
+    active-normal-background:    @accent3;
+    active-normal-foreground:    @bg0;
+    urgent-normal-background:    @danger;
+    urgent-normal-foreground:    @bg0;
+    alternate-normal-background: @bg1;
+    alternate-normal-foreground: @fg0;
+}

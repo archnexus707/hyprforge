@@ -1,0 +1,43 @@
+# i3blocks — hyprforge neon status bar (idea #20). Self-contained: every block is a
+# shell one-liner, no external blocklets to install. Nerd Font glyphs + #00ff9c.
+# Enabled by the i3 bar:  status_command i3blocks -c ~/.config/i3blocks/config
+
+separator=true
+separator_block_width=16
+markup=pango
+
+[updates]
+command=n=$(hyprforge update --waybar 2>/dev/null | sed -n 's/.*"text":" *\([0-9]*\).*/\1/p'); [ -n "$n" ] && echo "<span color='#e0af68'> $n</span>" || true
+interval=1800
+
+[vpn]
+command=ip -o link show type wireguard 2>/dev/null | grep -q . && echo "<span color='#00ff9c'>󰖂 vpn</span>" || (nmcli -t -f TYPE,STATE con show --active 2>/dev/null | grep -q '^vpn:activated' && echo "<span color='#00ff9c'>󰖂 vpn</span>") || true
+interval=10
+
+[net]
+command=d=$(ip route 2>/dev/null | awk '/default/{print $5; exit}'); if [ -z "$d" ]; then echo "<span color='#f7768e'>󰤭 off</span>"; elif [ -d "/sys/class/net/$d/wireless" ]; then s=$(iwgetid -r 2>/dev/null); echo "<span color='#00d4ff'>󰖩 ${s:-wifi}</span>"; else echo "<span color='#00d4ff'>󰈁 eth</span>"; fi
+interval=10
+
+[cpu]
+command=echo "<span color='#7dcfff'>󰻠 $(top -bn1 | awk '/Cpu\(s\)/{printf "%d%%",100-$8}')</span>"
+interval=3
+
+[mem]
+command=echo "<span color='#bb9af7'>󰍛 $(free -m | awk '/Mem:/{printf "%d%%",$3/$2*100}')</span>"
+interval=5
+
+[temp]
+command=t=$(for z in /sys/class/thermal/thermal_zone*/temp; do cat "$z" 2>/dev/null; done | sort -n | tail -1); [ -n "$t" ] && echo "<span color='#e0af68'>󰔏 $((t/1000))°</span>" || true
+interval=10
+
+[vol]
+command=m=$(pactl get-sink-mute @DEFAULT_SINK@ 2>/dev/null | grep -q yes && echo 1); v=$(pactl get-sink-volume @DEFAULT_SINK@ 2>/dev/null | grep -oP '\d+(?=%)' | head -1); [ "$m" = 1 ] && echo "<span color='#7a88b8'>󰝟 mute</span>" || echo "<span color='#00ff9c'>󰕾 ${v:-0}%</span>"
+interval=2
+
+[bat]
+command=b=$(ls /sys/class/power_supply/BAT* -d 2>/dev/null | head -1); [ -z "$b" ] && exit 0; c=$(cat "$b/capacity" 2>/dev/null); s=$(cat "$b/status" 2>/dev/null); i="󰁹"; [ "$s" = Charging ] && i="󰂄"; col='#00ff9c'; [ "$c" -le 20 ] && col='#f7768e'; echo "<span color='$col'>$i $c%</span>"
+interval=15
+
+[clock]
+command=echo "<span color='#00ff9c'>󰥔 $(date '+%a %d %b  %H:%M')</span>"
+interval=10

@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+# hyprforge-wall — one wallpaper manager for both stacks.
+#
+#   swww  → Wayland (Hyprland)   ·   feh → X11 (i3wm)   (auto-detected)
+#
+# Usage:
+#   hyprforge-wall set <file>     set a specific wallpaper
+#   hyprforge-wall random         set a random wallpaper from the pool
+#   hyprforge-wall pick           rofi/fuzzel thumbnail picker
+#   hyprforge-wall next           next wallpaper (alphabetical)
+#   hyprforge-wall restore        re-apply the last wallpaper (login hook)
+#   hyprforge-wall cycle [secs]   daemon: change every N seconds (default 900)
+#   hyprforge-wall list           print the pool
+#
+# Pool = ~/Pictures/wallpapers  +  the repo's shared/wallpapers (curated).
+# Last choice is remembered in ~/.cache/hyprforge/wallpaper.
+set -uo pipefail
+
+CACHE="$HOME/.cache/hyprforge"
+STATE="$CACHE/wallpaper"
+mkdir -p "$CACHE"
+
+# ── wallpaper pool ────────────────────────────────────────────────────────────
+POOLS=(
+	"$HOME/Pictures/wallpapers"
+	"$HOME/.config/hyprforge/wallpapers"
+	"$(cd "$(dirname "$(readlink -f "$0")")/.." 2>/dev/null && pwd)/wallpapers"
+)
+pool() {
+	local d
+	for d in "${POOLS[@]}"; do
+		[ -d "$d" ] && find "$d" -maxdepth 1 -type f \
+			\( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) 2>/dev/null
+	done | sort -u
+}
+
+# ── backend detection ─────────────────────────────────────────────────────────
+is_wayland() { [ -n "${WAYLAND_DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-}" = "wayland" ]; }
+
+apply() {
+	local img="$1"
+	[ -f "$img" ] || { echo "hyprforge-wall: no such file: $img" >&2; return 1; }
+	if is_wayland && command -v swww >/dev/null 2>&1; then
+		swww query >/dev/null 2>&1 || swww-daemon >/dev/null 2>&1 & disown 2>/dev/null || true
+		swww img "$img" \
+			--transition-type grow --transition-pos 0.95,0.05 \
+			--transition-fps 60 --transition-duration 1.2 2>/dev/null
+	elif command -v feh >/dev/null 2>&1; then
+		feh --no-fehbg --bg-fill "$img"
+	elif command -v swaybg >/dev/null 2>&1; then
+		pkill swaybg 2>/dev/null; swaybg -i "$img" -m fill & disown 2>/dev/null || true
+	elif command -v xwallpaper >/dev/null 2>&1; then
+		xwallpaper --zoom "$img"
+	else
+		echo "hyprforge-wall: need swww (Wayland) or feh (X11)" >&2; return 1
+	fi
+	printf '%s\n' "$img" > "$STATE"
+	# retint the rice to the wallpaper if a theme engine is present (idea #45)
+	command -v hyprforge-theme-from-wall >/dev/null 2>&1 && hyprforge-theme-from-wall "$img" >/dev/null 2>&1 &
+	return 0
+}
+
+# ── picker (rofi / fuzzel) ────────────────────────────────────────────────────
+pick() {
+	local menu chosen
+	mapfile -t files < <(pool)
+	[ "${#files[@]}" -eq 0 ] && { echo "hyprforge-wall: empty pool" >&2; exit 1; }
+	# build "name\0icon\x1f/path" so rofi shows thumbnails
+	local entries=""
+	local f
+	for f in "${files[@]}"; do
+		entries+="$(basename "${f%.*}")\x00icon\x1f$f\n"
+	done
+	if is_wayland && command -v fuzzel >/dev/null 2>&1; then
+		chosen=$(printf '%b' "$entries" | sed 's/\\x00icon.*$//' | fuzzel --dmenu --prompt ' wallpaper  ')
+	elif command -v rofi >/dev/null 2>&1; then
+		chosen=$(printf '%b' "$entries" | rofi -dmenu -i -show-icons -p ' wallpaper' -theme-str 'element-icon{size:5em;} listview{columns:4;lines:3;}')
+	else
+		echo "hyprforge-wall: need rofi or fuzzel for pick" >&2; exit 1
+	fi
+	[ -z "$chosen" ] && exit 0
+	for f in "${files[@]}"; do
+		[ "$(basename "${f%.*}")" = "$chosen" ] && { apply "$f"; exit $?; }
+	done
+}
+
+case "${1:-pick}" in
+	set)     apply "${2:?usage: hyprforge-wall set <file>}" ;;
+	random)  mapfile -t f < <(pool); apply "${f[RANDOM % ${#f[@]}]}" ;;
+	next)
+		mapfile -t f < <(pool)
+		cur="$(cat "$STATE" 2>/dev/null || true)"
+		i=0; for x in "${f[@]}"; do [ "$x" = "$cur" ] && break; i=$((i+1)); done
+		apply "${f[(i+1) % ${#f[@]}]}"
+		;;
+	restore) [ -s "$STATE" ] && apply "$(cat "$STATE")" || { mapfile -t f < <(pool); apply "${f[0]}"; } ;;
+	pick)    pick ;;
+	list)    pool ;;
+	cycle)
+		secs="${2:-900}"
+		while :; do mapfile -t f < <(pool); apply "${f[RANDOM % ${#f[@]}]}"; sleep "$secs"; done
+		;;
+	-h|--help|help) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//' ;;
+	*) echo "hyprforge-wall: unknown command '$1' (try --help)" >&2; exit 2 ;;
+esac

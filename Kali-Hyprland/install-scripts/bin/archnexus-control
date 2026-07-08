@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# archnexus-control — the control center (idea #35). One menu (fuzzel/rofi) that
+# launches every archnexus-* tool with a description. Bind it to SUPER+C.
+set -uo pipefail
+
+# entry = "icon  Label\tcommand"
+ENTRIES=$(cat <<'EOF'
+󰸉  Wallpaper picker	hyprforge-wall pick
+󰑓  Random wallpaper	hyprforge-wall random
+󰏘  Theme switcher	archnexus-theme
+󰖂  VPN toggle	archnexus-vpn toggle
+󰢫  Pentest workspace	archnexus-pentest
+⌨  Keybind cheatsheet	archnexus-cheatsheet
+󰄀  Screenshot	archnexus-shot
+󰑋  Screen record	archnexus-screenrecord
+󰊄  OCR to clipboard	archnexus-ocr
+󰃝  Night light	archnexus-nightlight
+󰸈  Volume	archnexus-volume
+󰃟  Brightness	archnexus-brightness
+󰂯  Bluetooth	archnexus-bt
+󰤨  Wi-Fi	archnexus-wifi
+󱂬  Clipboard history	archnexus-clip
+󰚰  Check updates	hyprforge update
+󰁯  Backup dotfiles	hyprforge-backup create
+󰐥  Power menu	archnexus-power
+EOF
+)
+
+labels() { printf '%s\n' "$ENTRIES" | cut -f1; }
+if command -v fuzzel >/dev/null 2>&1; then
+	choice=$(labels | fuzzel --dmenu --prompt '󰘳 control  ')
+elif command -v rofi >/dev/null 2>&1; then
+	choice=$(labels | rofi -dmenu -i -p '󰘳 control' -theme-str 'listview{lines:12;}')
+else
+	echo "archnexus-control needs fuzzel or rofi" >&2; exit 1
+fi
+[ -z "$choice" ] && exit 0
+cmd=$(printf '%s\n' "$ENTRIES" | awk -F'\t' -v c="$choice" '$1==c{print $2; exit}')
+[ -n "$cmd" ] && exec sh -c "$cmd"

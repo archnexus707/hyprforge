@@ -53,4 +53,36 @@ if [ -f "$HOME/.config/i3/logout-menu.sh" ]; then
     chmod +x "$HOME/.config/i3/logout-menu.sh"
 fi
 
+# i3 power-user scripts (lock/osd/screenshot/autotiling/powermenu/nightlight/gaps)
+if [ -d "$DOTFILES/i3/scripts" ]; then
+    mkdir -p "$HOME/.config/i3/scripts"
+    cp -a "$DOTFILES/i3/scripts/." "$HOME/.config/i3/scripts/"
+    chmod +x "$HOME/.config/i3/scripts/"*.sh 2>/dev/null || true
+    ok "deployed i3 scripts"
+fi
+
+# i3blocks neon bar
+backup_and_copy "$DOTFILES/i3blocks/config" "$HOME/.config/i3blocks/config"
+
+# shared brand palette + hyprforge CLI tools (into ~/.config/hyprforge + ~/.local/bin)
+REPO_ROOT="$(cd "$SCRIPTS_DIR/../.." && pwd)"
+if [ -d "$REPO_ROOT/shared" ]; then
+    mkdir -p "$HOME/.config/hyprforge" "$HOME/.local/bin"
+    cp -a "$REPO_ROOT/shared/palette.sh" "$REPO_ROOT/shared/palette.rasi" "$HOME/.config/hyprforge/" 2>/dev/null || true
+    # curated wallpapers into the hyprforge pool
+    if [ -d "$REPO_ROOT/shared/wallpapers" ]; then
+        mkdir -p "$HOME/.config/hyprforge/wallpapers"
+        cp -an "$REPO_ROOT/shared/wallpapers/." "$HOME/.config/hyprforge/wallpapers/" 2>/dev/null || true
+    fi
+    install -m755 "$REPO_ROOT/hyprforge" "$HOME/.local/bin/hyprforge" 2>/dev/null || true
+    for t in "$REPO_ROOT"/shared/tools/hyprforge-*; do
+        [ -f "$t" ] && install -m755 "$t" "$HOME/.local/bin/$(basename "$t")" 2>/dev/null || true
+    done
+    case ":$PATH:" in *":$HOME/.local/bin:"*) : ;; *)
+        grep -q 'HOME/.local/bin' "$HOME/.zshrc" 2>/dev/null || \
+            echo 'export PATH="$HOME/.local/bin:$PATH"' >> "$HOME/.zshrc" ;;
+    esac
+    ok "installed hyprforge CLI tools to ~/.local/bin"
+fi
+
 ok "dotfiles deployed"

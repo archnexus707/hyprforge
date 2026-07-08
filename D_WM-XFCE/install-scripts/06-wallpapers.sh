@@ -22,6 +22,17 @@ fi
 
 mkdir -p "$DEST"
 
+# Seed the curated in-repo set first so the rice looks right BEFORE the big pack
+# downloads (and works fully offline). ~4 MB, 16 optimized wallpapers.
+CURATED="$(cd "$(dirname "$0")/../../shared/wallpapers" 2>/dev/null && pwd)"
+if [ -n "$CURATED" ] && [ -d "$CURATED" ]; then
+    cp -n "$CURATED"/*.jpg "$DEST"/ 2>/dev/null || true
+    # also expose to the ~/.config/hyprforge pool used by hyprforge-wall
+    mkdir -p "$HOME/.config/hyprforge/wallpapers"
+    cp -n "$CURATED"/*.jpg "$HOME/.config/hyprforge/wallpapers/" 2>/dev/null || true
+    ok "seeded curated wallpapers into $DEST"
+fi
+
 # Already populated? Treat as idempotent unless forced.
 existing=$(find "$DEST" -maxdepth 1 -type f 2>/dev/null | wc -l)
 if [ "$existing" -ge 50 ] && [ "${WALLPAPER_FORCE:-0}" != "1" ]; then

@@ -1121,6 +1121,11 @@ execute_script "archnexus-keybinds.sh"
 # don't blow them away.
 execute_script "polish-archnexus.sh"
 
+# hyprforge neon brand override (accent/gaps/animations/blur) + shared palette +
+# hyprforge CLI on Wayland + control-center/wallpaper binds. Sourced LAST so it
+# wins on collisions; idempotent. See IDEAS.md #31-35.
+execute_script "hyprforge-brand.sh"
+
 # final check essential packages if it is installed
 execute_script "03-Final-Check.sh"
 

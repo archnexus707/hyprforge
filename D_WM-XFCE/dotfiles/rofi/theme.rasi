@@ -1,17 +1,20 @@
-/* theme.rasi — cyberpunk rofi colors */
+/* theme.rasi — hyprforge cyberpunk rofi colors.
+ * Brand heartbeat #00ff9c (mirrors shared/palette.rasi). The theme switcher
+ * (hyprforge-theme) overwrites ~/.config/hyprforge/palette.rasi to retint live;
+ * these are the self-contained defaults so rofi always themes even before that. */
 
 * {
-    bg0:        #0d0d11;
-    bg1:        #1a1b26;
-    bg2:        #24283b;
-    fg0:        #c0caf5;
-    fg1:        #a9b1d6;
-    fg2:        #565f89;
-    accent:     #7aa2f7;
-    accent2:    #bb9af7;
+    bg0:        #0a0a0f;
+    bg1:        #0d0d14;
+    bg2:        #161622;
+    fg0:        #e6f0ff;
+    fg1:        #c0caf5;
+    fg2:        #7a88b8;
+    accent:     #00ff9c;
+    accent2:    #00d4ff;
     danger:     #f7768e;
     warning:    #e0af68;
-    success:    #9ece6a;
+    success:    #00ff9c;
     cyan:       #7dcfff;
 
     background-color:               @bg0;

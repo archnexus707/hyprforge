@@ -1,0 +1,43 @@
+// hyprforge waybar modules (idea #32) — neon custom modules driven by the
+// archnexus-* tools + hyprforge CLI. Merge these into your waybar config's
+// "custom/*" section and add the names to modules-right, e.g.:
+//
+//   "modules-right": ["custom/vpn", "custom/updates", "network", ... , "custom/wall"]
+//
+// Requires: archnexus-vpn, hyprforge (on PATH from hyprforge-brand.sh).
+{
+  "custom/vpn": {
+    "exec": "archnexus-vpn --waybar",
+    "return-type": "json",
+    "interval": 10,
+    "on-click": "archnexus-vpn toggle",
+    "tooltip": true
+  },
+
+  "custom/updates": {
+    "exec": "hyprforge update --waybar",
+    "return-type": "json",
+    "interval": 1800,
+    "on-click": "kitty -e hyprforge update --pull",
+    "tooltip": true
+  },
+
+  "custom/wall": {
+    "format": "󰸉",
+    "on-click": "hyprforge-wall pick",
+    "on-click-right": "hyprforge-wall random",
+    "tooltip-format": "left: pick wallpaper · right: random"
+  },
+
+  "custom/control": {
+    "format": "󰘳",
+    "on-click": "archnexus-control",
+    "tooltip-format": "hyprforge control center"
+  },
+
+  "custom/pentest": {
+    "format": "󰢫",
+    "on-click": "archnexus-pentest",
+    "tooltip-format": "spin up a pentest workspace"
+  }
+}

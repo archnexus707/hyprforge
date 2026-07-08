@@ -11,6 +11,8 @@ sudo apt-get update || warn "apt update had issues, continuing anyway"
 
 PACKAGES=(
     i3 i3-wm i3status i3lock
+    i3blocks
+    i3lock-color
     picom
     rofi
     dunst
@@ -23,7 +25,10 @@ PACKAGES=(
     btop
     maim
     xclip
+    xdotool
     flameshot
+    redshift
+    jq
     pulseaudio-utils
     playerctl
     brightnessctl
@@ -31,6 +36,8 @@ PACKAGES=(
     network-manager-gnome
     thunar
 )
+# optional (graceful-degrade if absent): greenclip (clipboard), xidlehook (idle),
+# swappy (screenshot editor) — scripts check with `command -v` before using.
 
 for pkg in "${PACKAGES[@]}"; do
     if dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -q "install ok installed"; then

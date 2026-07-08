@@ -31,3 +31,6 @@ VictorMonoAll.zip
 *.swp
 *.swo
 *~
+
+# built wallpaper pack (publish via gh release, never commit)
+dist/

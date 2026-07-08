@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# hyprforge-cheatsheet — a live, searchable keybind reference for the active stack.
+# Parses the REAL config (i3 bindsym / hypr bind) so it never goes stale. Ideas #13/#39.
+#   hyprforge-cheatsheet           rofi/fuzzel overlay (falls back to terminal)
+#   hyprforge-cheatsheet --term    force plain terminal output
+set -uo pipefail
+
+fmt_i3() {   # ~/.config/i3/config → "KEYS\tACTION"
+	local cfg="$HOME/.config/i3/config"
+	[ -f "$cfg" ] || return 1
+	grep -E '^\s*bindsym ' "$cfg" \
+		| sed -E 's/^\s*bindsym\s+(--[a-z-]+\s+)*//; s/\$mod/Super/g' \
+		| awk '{ k=$1; $1=""; sub(/^ /,""); printf "%-24s  %s\n", k, $0 }'
+}
+fmt_hypr() {  # ~/.config/hypr/**/keybinds.conf → "KEYS\tACTION"
+	local f
+	f="$(find "$HOME/.config/hypr" -iname '*keybind*.conf' 2>/dev/null | head -1)"
+	[ -z "$f" ] && f="$HOME/.config/hypr/hyprland.conf"
+	[ -f "$f" ] || return 1
+	grep -E '^\s*bind[elm]*\s*=' "$f" \
+		| sed -E 's/^\s*bind[elm]*\s*=\s*//; s/\$mainMod|\$mod/Super/g' \
+		| awk -F, '{ mod=$1; key=$2; act=$3; for(i=4;i<=NF;i++) act=act","$i;
+		             gsub(/^ +| +$/,"",mod); gsub(/^ +| +$/,"",key); gsub(/^ +| +$/,"",act);
+		             printf "%-24s  %s\n", (mod" + "key), act }'
+}
+
+if command -v Hyprland >/dev/null 2>&1 || [ "${XDG_SESSION_TYPE:-}" = wayland ]; then
+	rows="$(fmt_hypr || fmt_i3)"
+else
+	rows="$(fmt_i3 || fmt_hypr)"
+fi
+[ -z "$rows" ] && { echo "no keybinds found — is a config installed?" >&2; exit 1; }
+
+if [ "${1:-}" != "--term" ] && [ "${XDG_SESSION_TYPE:-}" = wayland ] && command -v fuzzel >/dev/null 2>&1; then
+	printf '%s\n' "$rows" | fuzzel --dmenu --prompt '⌨  keybinds  ' >/dev/null
+elif [ "${1:-}" != "--term" ] && command -v rofi >/dev/null 2>&1; then
+	printf '%s\n' "$rows" | rofi -dmenu -i -p '⌨ keybinds' -theme-str 'listview{lines:16;} window{width:60%;}' >/dev/null
+else
+	printf '\e[38;2;0;255;156m⌨  hyprforge keybinds\e[0m\n\n'
+	printf '%s\n' "$rows"
+fi

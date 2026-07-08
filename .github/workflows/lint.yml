@@ -1,0 +1,43 @@
+name: lint
+
+# hyprforge CI (idea #9) — every push/PR: syntax-check and shellcheck every shell
+# script across both stacks, and validate the waybar JSONC. Keeps the rice honest.
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: install linters
+        run: sudo apt-get update && sudo apt-get install -y shellcheck jq
+
+      - name: bash -n (syntax) on every script
+        run: |
+          fail=0
+          while IFS= read -r f; do
+            if head -1 "$f" | grep -qE 'bash|sh'; then
+              bash -n "$f" || { echo "::error file=$f::syntax error"; fail=1; }
+            fi
+          done < <(find . -type f \( -name '*.sh' -o -path '*/bin/archnexus-*' -o -name 'hyprforge' -o -name 'bootstrap.sh' \) -not -path './.git/*')
+          exit $fail
+
+      - name: shellcheck (advisory)
+        run: |
+          # advisory: report but don't fail the build on style-only findings
+          find . -type f \( -name '*.sh' -o -path '*/bin/archnexus-*' -o -name 'hyprforge' \) -not -path './.git/*' \
+            -print0 | xargs -0 -r shellcheck -S warning -e SC1090,SC1091,SC2016 || true
+
+      - name: validate waybar jsonc
+        run: |
+          # Only our waybar modules (fastfetch jsonc uses URL literals a naive
+          # comment-strip would corrupt). Strip only whole-line // comments.
+          for f in $(find . -path '*waybar*' -name '*.jsonc' -not -path './.git/*'); do
+            grep -vE '^\s*//' "$f" | jq empty || { echo "::error file=$f::invalid jsonc"; exit 1; }
+            echo "ok: $f"
+          done

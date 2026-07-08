@@ -63,6 +63,44 @@ Both stacks share neon `#00ff9c`, vim-style keybinds, Tokyo Night + Catppuccin p
 
 ---
 
+## ◆ Shared tooling — one CLI, both stacks
+
+A single dispatcher drives either stack, plus a brand palette that both read so the
+neon heartbeat (`#00ff9c`) never drifts. See [**IDEAS.md**](IDEAS.md) for the full
+50-idea roadmap.
+
+```bash
+./bootstrap.sh            # auto-detect VM vs bare metal → install the right stack
+hyprforge stack          # which stack am I on?
+hyprforge wall pick      # thumbnail wallpaper picker (swww on Wayland, feh on X11)
+hyprforge wall random    # roll a random wallpaper
+hyprforge theme synthwave # retint rofi+kitty+dunst+waybar live (mint/tokyonight/catppuccin/synthwave/matrix)
+hyprforge update         # is the rice behind upstream?
+hyprforge backup         # snapshot dotfiles before you tinker
+hyprforge cheatsheet     # searchable, always-live keybind reference
+hyprforge doctor         # diagnose the active stack
+```
+
+| Tool | Does |
+|------|------|
+| `hyprforge` | top-level dispatcher — routes to the detected stack |
+| `hyprforge-wall` | wallpaper manager (pick/random/next/restore/cycle) + thumbnail picker |
+| `hyprforge-theme` | live theme switcher across rofi/kitty/dunst/waybar |
+| `hyprforge-update` | upstream update checker (+ waybar module) |
+| `hyprforge-backup` | timestamped dotfiles snapshot / restore |
+| `hyprforge-cheatsheet` | parses the real config → never-stale keybind overlay |
+| `shared/palette.{sh,rasi}` | the single source of truth for the brand |
+
+### Wallpapers
+
+16 curated, optimized wallpapers ship **in-repo** (`shared/wallpapers/`, ~4 MB) so the
+rice looks right the moment you clone. The full **194-image** anime + cyberpunk pack
+(~1 GB) is a [GitHub Release asset](../../releases) — `06-wallpapers.sh` fetches it,
+and `shared/tools/build-wallpaper-pack.sh` rebuilds it reproducibly. Manage them all
+with `hyprforge wall`.
+
+---
+
 ## ▸ Quick start
 
 ```bash

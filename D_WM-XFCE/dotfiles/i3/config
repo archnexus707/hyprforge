@@ -47,7 +47,7 @@ bindsym $mod+d            exec --no-startup-id rofi -show drun
 bindsym $mod+Tab          exec --no-startup-id rofi -show window
 bindsym $mod+e            exec thunar
 bindsym $mod+b            exec firefox
-bindsym $mod+l            exec --no-startup-id i3lock -c 000000
+# ($mod+l is bound to the neon lock.sh further down)
 
 # -- window control ------------------------------------------------------------
 bindsym $mod+q            kill
@@ -124,41 +124,64 @@ mode "resize" {
 }
 bindsym $mod+t mode "resize"
 
-# -- media keys ----------------------------------------------------------------
-bindsym XF86AudioRaiseVolume    exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ +5%
-bindsym XF86AudioLowerVolume    exec --no-startup-id pactl set-sink-volume @DEFAULT_SINK@ -5%
-bindsym XF86AudioMute            exec --no-startup-id pactl set-sink-mute @DEFAULT_SINK@ toggle
+# -- media keys (with neon OSD) ------------------------------------------------
+set $scripts ~/.config/i3/scripts
+bindsym XF86AudioRaiseVolume    exec --no-startup-id $scripts/osd.sh vol up
+bindsym XF86AudioLowerVolume    exec --no-startup-id $scripts/osd.sh vol down
+bindsym XF86AudioMute            exec --no-startup-id $scripts/osd.sh vol mute
 bindsym XF86AudioPlay            exec --no-startup-id playerctl play-pause
 bindsym XF86AudioNext            exec --no-startup-id playerctl next
 bindsym XF86AudioPrev            exec --no-startup-id playerctl previous
-bindsym XF86MonBrightnessUp      exec --no-startup-id brightnessctl set +10%
-bindsym XF86MonBrightnessDown    exec --no-startup-id brightnessctl set 10%-
+bindsym XF86MonBrightnessUp      exec --no-startup-id $scripts/osd.sh bright up
+bindsym XF86MonBrightnessDown    exec --no-startup-id $scripts/osd.sh bright down
 
-# -- screenshots ---------------------------------------------------------------
-bindsym Print                     exec --no-startup-id maim -s | xclip -selection clipboard -t image/png
-bindsym $mod+Print                exec --no-startup-id flameshot gui
+# -- screenshots (area/window/full → clipboard + save) -------------------------
+bindsym Print                     exec --no-startup-id $scripts/screenshot.sh area
+bindsym $mod+Print                exec --no-startup-id $scripts/screenshot.sh window
+bindsym Shift+Print               exec --no-startup-id $scripts/screenshot.sh full
+bindsym $mod+Shift+s              exec --no-startup-id $scripts/screenshot.sh edit
+
+# -- hyprforge power-user bindings ---------------------------------------------
+bindsym $mod+l            exec --no-startup-id $scripts/lock.sh
+bindsym $mod+Escape       exec --no-startup-id $scripts/powermenu.sh
+bindsym $mod+slash        exec --no-startup-id hyprforge cheatsheet
+bindsym $mod+Shift+w      exec --no-startup-id hyprforge-wall pick
+bindsym $mod+Shift+Return exec --no-startup-id hyprforge-wall random
+bindsym $mod+g            exec --no-startup-id $scripts/gaps-toggle.sh
+bindsym $mod+a            exec --no-startup-id sh -c 'f=~/.cache/hyprforge/autotiling.off; [ -f "$f" ] && rm "$f" || touch "$f"'
+bindsym $mod+n            exec --no-startup-id $scripts/nightlight.sh
+bindsym $mod+c            exec --no-startup-id sh -c 'rofi -modi "clipboard:greenclip print" -show clipboard -run-command "{cmd}"'
+bindsym $mod+grave        exec --no-startup-id sh -c 'i3-msg "[instance=dropterm] scratchpad show" || kitty --class dropterm'
+for_window [instance="dropterm"] move scratchpad, scratchpad show, resize set 1200 700, move position center
 
 # -- autostart -----------------------------------------------------------------
 exec_always --no-startup-id picom --config ~/.config/picom/picom.conf
 exec_always --no-startup-id dunst
 exec        --no-startup-id nm-applet
 exec        --no-startup-id sh -c 'for a in /usr/lib/polkit-1/polkit-agent-helper-1 /usr/libexec/polkit-kde-authentication-agent-1; do [ -x "$a" ] && exec "$a"; done; true'
-exec        --no-startup-id feh --bg-fill ~/.config/i3/wallpaper.png 2>/dev/null || true
+# wallpaper: restore last choice (falls back to a curated one), then dynamic tiling
+exec        --no-startup-id sh -c 'hyprforge-wall restore 2>/dev/null || feh --bg-fill ~/.config/i3/wallpaper.png 2>/dev/null || true'
+exec_always --no-startup-id ~/.config/i3/scripts/autotiling.sh
+exec        --no-startup-id sh -c 'command -v greenclip >/dev/null 2>&1 && greenclip daemon &'
+exec        --no-startup-id sh -c 'command -v xidlehook >/dev/null 2>&1 && xidlehook --not-when-fullscreen --not-when-audio --timer 300 "~/.config/i3/scripts/lock.sh" "" --timer 60 "xset dpms force off" "" &'
 
 # -- bar -----------------------------------------------------------------------
+# Rich neon bar via i3blocks (cpu/mem/temp/net/vpn/vol/bat/updates/clock); falls
+# back to i3status if i3blocks isn't installed. One mint heartbeat.
 bar {
-    status_command i3status
+    status_command sh -c 'command -v i3blocks >/dev/null 2>&1 && i3blocks -c ~/.config/i3blocks/config || i3status'
     position top
-    font pango:monospace 12
+    font pango:JetBrainsMono Nerd Font 11
     tray_output primary
+    separator_symbol " │ "
     colors {
-        background #0d0d11
-        statusline #c0caf5
-        separator  #1a1b26
-        focused_workspace  #7aa2f7 #1a1b26 #c0caf5
-        active_workspace   #1a1b26 #0d0d11 #9aa5ce
-        inactive_workspace #0d0d11 #0d0d11 #565f89
-        urgent_workspace   #f7768e #0d0d11 #c0caf5
+        background #0a0a0f
+        statusline #e6f0ff
+        separator  #1f1f30
+        focused_workspace  #00ff9c #0a0a0f #0a0a0f
+        active_workspace   #161622 #0a0a0f #00d4ff
+        inactive_workspace #0a0a0f #0a0a0f #7a88b8
+        urgent_workspace   #f7768e #0a0a0f #e6f0ff
     }
 }
 
@@ -166,10 +189,10 @@ bar {
 #  cyberpunk: neon cyan accents on deep dark background
 #
 # THEME-START
-client.focused          #7aa2f7 #1a1b26 #c0caf5 #bb9af7   #7aa2f7
-client.focused_inactive #1a1b26 #0d0d11 #9aa5ce #1a1b26   #1a1b26
-client.unfocused        #1a1b26 #0d0d11 #565f89 #1a1b26   #1a1b26
-client.urgent           #f7768e #0d0d11 #c0caf5 #f7768e   #f7768e
-client.placeholder      #0d0d11 #0d0d11 #c0caf5 #0d0d11   #0d0d11
-client.background       #0d0d11
+client.focused          #00ff9c #0d0d14 #e6f0ff #00d4ff   #00ff9c
+client.focused_inactive #161622 #0a0a0f #7a88b8 #161622   #161622
+client.unfocused        #161622 #0a0a0f #7a88b8 #161622   #161622
+client.urgent           #f7768e #0a0a0f #e6f0ff #f7768e   #f7768e
+client.placeholder      #0a0a0f #0a0a0f #e6f0ff #0a0a0f   #0a0a0f
+client.background       #0a0a0f
 # THEME-END
